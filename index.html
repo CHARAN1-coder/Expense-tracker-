@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Expense Tracker</title>
+  <style>
+    body {
+      font-family: "Poppins", sans-serif;
+      background: linear-gradient(135deg, #141e30, #243b55);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+      min-height: 100vh;
+    }
+
+    h1 {
+      margin-bottom: 10px;
+      font-size: 2em;
+      color: #00ffff;
+    }
+
+    .container {
+      background: #1e1e2f;
+      padding: 20px;
+      border-radius: 15px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+      width: 90%;
+      max-width: 400px;
+    }
+
+    input, select, button {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+      border: none;
+      border-radius: 8px;
+      font-size: 1em;
+    }
+
+    input, select {
+      background: #2a2a40;
+      color: #fff;
+    }
+
+    button {
+      background: #00ffff;
+      color: #111;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      background: #00cccc;
+    }
+
+    .expense-list {
+      margin-top: 15px;
+      background: #2a2a40;
+      padding: 10px;
+      border-radius: 10px;
+      max-height: 250px;
+      overflow-y: auto;
+    }
+
+    .expense-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid #444;
+    }
+
+    .total {
+      margin-top: 10px;
+      font-size: 1.2em;
+      color: #00ffff;
+      text-align: center;
+    }
+
+    canvas {
+      margin-top: 20px;
+      background: #111;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+  <h1>💰 Expense Tracker</h1>
+
+  <div class="container">
+    <input type="text" id="name" placeholder="Expense name">
+    <input type="number" id="amount" placeholder="Amount (₹)">
+    <select id="category">
+      <option value="Food">🍕 Food</option>
+      <option value="Travel">🚗 Travel</option>
+      <option value="Shopping">🛍️ Shopping</option>
+      <option value="Bills">💡 Bills</option>
+      <option value="Other">🧩 Other</option>
+    </select>
+    <button onclick="addExpense()">Add Expense</button>
+
+    <div class="expense-list" id="list"></div>
+    <div class="total" id="total">Total: ₹0</div>
+    <canvas id="chart" width="350" height="200"></canvas>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    let expenses = JSON.parse(localStorage.getItem('expenses')) || [];
+    const list = document.getElementById('list');
+    const totalDisplay = document.getElementById('total');
+    const ctx = document.getElementById('chart').getContext('2d');
+
+    function renderExpenses() {
+      list.innerHTML = '';
+      let total = 0;
+      const categoryTotals = {};
+
+      expenses.forEach((exp, i) => {
+        total += exp.amount;
+        categoryTotals[exp.category] = (categoryTotals[exp.category] || 0) + exp.amount;
+        list.innerHTML += `
+          <div class="expense-item">
+            <span>${exp.name} (${exp.category})</span>
+            <span>₹${exp.amount}</span>
+          </div>`;
+      });
+
+      totalDisplay.textContent = `Total: ₹${total}`;
+
+      if (window.myChart) window.myChart.destroy();
+      window.myChart = new Chart(ctx, {
+        type: 'pie',
+        data: {
+          labels: Object.keys(categoryTotals),
+          datasets: [{
+            data: Object.values(categoryTotals),
+            backgroundColor: ['#00ffff', '#ff00ff', '#ffcc00', '#00ff99', '#ff4444']
+          }]
+        }
+      });
+
+      localStorage.setItem('expenses', JSON.stringify(expenses));
+    }
+
+    function addExpense() {
+      const name = document.getElementById('name').value.trim();
+      const amount = parseFloat(document.getElementById('amount').value);
+      const category = document.getElementById('category').value;
+
+      if (!name || isNaN(amount)) return alert('Enter valid details!');
+      expenses.push({ name, amount, category });
+      document.getElementById('name').value = '';
+      document.getElementById('amount').value = '';
+      renderExpenses();
+    }
+
+    renderExpenses();
+  </script>
+</body>
+</html>
